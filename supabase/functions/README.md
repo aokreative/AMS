@@ -12,7 +12,7 @@
 ## Secrets (Supabase → Edge Functions → Secrets)
 
 - `PAYSTACK_SECRET_KEY` — test key first (`sk_test_…`), live key at launch.
-- `APP_URL` — `https://insurance-management-system-ams.vercel.app`
+- `APP_URL` — `https://www.amshub.app`
 - `RESEND_API_KEY`, `REMINDER_FROM` (e.g. `AMS <billing@yourdomain.co.ke>`, on a domain verified in Resend) — reminders only.
 
 `SUPABASE_URL`, `SUPABASE_ANON_KEY` and `SUPABASE_SERVICE_ROLE_KEY` are provided by Supabase.

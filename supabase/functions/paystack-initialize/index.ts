@@ -47,7 +47,7 @@ Deno.serve(async (req) => {
   });
   if (payError || !reference) return json({ error: payError?.message ?? 'Could not start the payment.' }, 500);
 
-  const appUrl = Deno.env.get('APP_URL') ?? 'https://insurance-management-system-ams.vercel.app';
+  const appUrl = Deno.env.get('APP_URL') ?? 'https://www.amshub.app';
   try {
     const res = await paystack('/transaction/initialize', {
       method: 'POST',

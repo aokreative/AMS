@@ -8,7 +8,7 @@ Everything in the code is done; these steps need your accounts and keys. Work to
 
 ## 2. Supabase → Authentication
 
-- [ ] **URL Configuration:** Site URL `https://insurance-management-system-ams.vercel.app`; add Redirect URL `https://insurance-management-system-ams.vercel.app/reset-password`.
+- [ ] **URL Configuration:** Site URL `https://www.amshub.app`; add Redirect URL `https://www.amshub.app/reset-password`.
 - [ ] **Attack Protection:** turn on leaked password protection.
 - [ ] **Emails → SMTP:** connect your email provider (e.g. Resend: host `smtp.resend.com`, port `465`, user `resend`, password = API key, sender on a verified domain).
 
@@ -31,7 +31,7 @@ Sign-up asks for a 6-digit code from the confirmation email. Supabase's default 
 ## 3. Paystack
 
 - [ ] Kenyan business account with **M-Pesa** enabled for KES.
-- [ ] Supabase → Edge Functions → Secrets: `PAYSTACK_SECRET_KEY` = your **test** key (`sk_test_…`), `APP_URL` = `https://insurance-management-system-ams.vercel.app`.
+- [ ] Supabase → Edge Functions → Secrets: `PAYSTACK_SECRET_KEY` = your **test** key (`sk_test_…`), `APP_URL` = `https://www.amshub.app`.
 - [ ] Paystack dashboard → Settings → API Keys & Webhooks → Webhook URL: `https://frzjhknbocuaduuduxkk.supabase.co/functions/v1/paystack-webhook`.
 - [ ] Test: register a throwaway agency, pay 1 month of Starter with Paystack's test M-Pesa number and a test card. The return page should say "Payment received" and the banner should disappear.
 - [ ] Switch `PAYSTACK_SECRET_KEY` to the **live** key (and set the live webhook URL to the same address).
