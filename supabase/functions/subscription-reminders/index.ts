@@ -16,7 +16,7 @@ Deno.serve(async (req) => {
   const from = Deno.env.get('REMINDER_FROM');
   const resendKey = Deno.env.get('RESEND_API_KEY');
   if (!from || !resendKey) return json({ error: 'REMINDER_FROM / RESEND_API_KEY not set' }, 500);
-  const appUrl = Deno.env.get('APP_URL') ?? 'https://insurance-management-system-ams.vercel.app';
+  const appUrl = Deno.env.get('APP_URL') ?? 'https://www.amshub.app';
 
   const today = todayNairobi();
   const plan: Record<string, string> = {
