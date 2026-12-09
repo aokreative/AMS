@@ -107,6 +107,7 @@ New migrations go in `supabase/migrations/` and should be applied in order.
 | 020a | Leads review fixes: convert_lead only uses the lead agent's clients for agents, clear errors for bad numbers/dates/NaN and duplicate policy numbers, remove_member hands leads over, sample demo leads (only the lead tables re-saved into the demo copy) |
 | 020b | set_lead_follow_up: set or clear a lead's next follow-up without logging a contact |
 | 021 | exchange_rates (KES per unit of USD/TZS/UGX, readable by anyone) + admin_set_exchange_rate for the superadmin |
+| 024 | Same-agency links: API writes to policies, commission_transactions and renewal_reminders may only point at the caller's own agency's clients, insurers, product lines, agents and policies |
 | 022 | CRM nudge triggers get the demo-reset guard (the demo could not open without it) |
 | 023 | Custom prices per plan: agencies.custom_prices `{plan: KES}` replaces custom_price_kes; admin_set_plan_price sets or clears one plan's price; prices stay until removed (no longer cleared on a plan change); paystack-initialize charges them |
 
