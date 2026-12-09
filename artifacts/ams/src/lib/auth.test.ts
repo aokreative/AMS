@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { cleanCode, isCompleteCode, isEmailNotConfirmed, isPublicAuthPath, joinNextStep, needsAgencySetup, newPasswordError, registerNextStep, signUpOutcome } from './auth';
+import { recoveryTokenHash } from './auth';
 
 describe('newPasswordError', () => {
   it('needs at least 8 characters', () => {
@@ -107,5 +108,16 @@ describe('joinNextStep', () => {
   });
   it('signed in without error: accept', () => {
     expect(joinNextStep({ signInError: null })).toBe('accept');
+  });
+});
+
+describe('recoveryTokenHash', () => {
+  it('reads the token from an amshub.app reset link', () => {
+    expect(recoveryTokenHash('?token_hash=abc123&type=recovery')).toBe('abc123');
+  });
+  it('ignores other link types and links without a token', () => {
+    expect(recoveryTokenHash('?token_hash=abc123&type=signup')).toBeNull();
+    expect(recoveryTokenHash('?type=recovery')).toBeNull();
+    expect(recoveryTokenHash('')).toBeNull();
   });
 });

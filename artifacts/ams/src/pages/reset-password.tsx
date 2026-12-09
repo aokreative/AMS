@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { PasswordInput } from '@/components/PasswordInput';
 import { useLocation } from 'wouter';
 import { supabase } from '@/lib/supabase';
-import { MIN_PASSWORD_LENGTH } from '@/lib/auth';
+import { MIN_PASSWORD_LENGTH, recoveryTokenHash } from '@/lib/auth';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -12,6 +12,17 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { Loader2, AlertCircle, CheckCircle2 } from 'lucide-react';
 
 type Status = 'checking' | 'ready' | 'invalid' | 'done';
+
+// One exchange per token, even if the page mounts twice: a reset token works only once.
+const exchanges = new Map<string, Promise<boolean>>();
+function exchangeRecoveryToken(tokenHash: string): Promise<boolean> {
+  let p = exchanges.get(tokenHash);
+  if (!p) {
+    p = supabase.auth.verifyOtp({ token_hash: tokenHash, type: 'recovery' }).then(({ error }) => !error);
+    exchanges.set(tokenHash, p);
+  }
+  return p;
+}
 
 /** Landing page of the emailed reset link: the link signs the user in, then they choose a new password. */
 export default function ResetPassword() {
@@ -39,6 +50,22 @@ export default function ResetPassword() {
         setStatus('ready');
       }
     };
+
+    // Reset links on our own domain carry the token in the query; swap it for a session here.
+    const tokenHash = recoveryTokenHash(window.location.search);
+    if (tokenHash) {
+      let cancelled = false;
+      void exchangeRecoveryToken(tokenHash).then((ok) => {
+        if (cancelled) return;
+        // Take the one-time token out of the address bar either way.
+        window.history.replaceState(null, '', window.location.pathname);
+        settled = true;
+        setStatus(ok ? 'ready' : 'invalid');
+      });
+      return () => {
+        cancelled = true;
+      };
+    }
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
       if (session && (event === 'PASSWORD_RECOVERY' || event === 'SIGNED_IN' || event === 'INITIAL_SESSION')) ready();
     });
