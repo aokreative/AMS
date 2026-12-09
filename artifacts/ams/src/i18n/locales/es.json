@@ -87,6 +87,7 @@
   },
   "plans": {
     "perMonth": "al mes",
+    "specialPrice": "Precio especial para ti",
     "members": "Hasta {{count}} miembros",
     "membersUnlimited": "Miembros ilimitados",
     "owners_one": "{{count}} propietario",

@@ -1,5 +1,5 @@
 -- ============================================================
--- Test 018: superadmin (admin list, suspension, custom price, comp,
+-- Test 018: superadmin (admin list, suspension, custom plan prices, comp,
 -- paid-until, plan change, action log, access control)
 -- One transaction, always rolled back; prints 'ALL PASSED'.
 -- ============================================================
@@ -43,7 +43,7 @@ DECLARE
     format('SELECT admin_agency_detail(%L)', NULL),
     format('SELECT admin_suspend(%L, %L)', NULL, 'x'),
     format('SELECT admin_reactivate(%L, %L)', NULL, 'x'),
-    format('SELECT admin_set_custom_price(%L, 100, %L)', NULL, 'x'),
+    format('SELECT admin_set_plan_price(%L, %L, 100, %L)', NULL, 'starter', 'x'),
     format('SELECT admin_set_comp(%L, NULL, %L)', NULL, 'x'),
     format('SELECT admin_set_paid_until(%L, current_date, %L)', NULL, 'x'),
     format('SELECT admin_set_tier(%L, %L, %L)', NULL, 'growth', 'x')
@@ -78,7 +78,7 @@ BEGIN
     PERFORM _t018_expect('SELECT count(*) FROM platform_admins', NULL, '42501');
     PERFORM _t018_expect('SELECT count(*) FROM admin_actions', NULL, '42501');
     -- owners can't set the new agency columns themselves
-    PERFORM _t018_expect(format('UPDATE agencies SET custom_price_kes = 1 WHERE id = %L', ag), NULL, '42501');
+    PERFORM _t018_expect(format('UPDATE agencies SET custom_prices = %L WHERE id = %L', '{"starter": 1}', ag), NULL, '42501');
 
     PERFORM _t018_as(a);
     ASSERT is_platform_admin(), 'admin is an admin';
@@ -123,14 +123,21 @@ BEGIN
     PERFORM _t018_as(o);
     INSERT INTO clients (agency_id, type, name) VALUES (ag, 'individual', 'After reactivation 018');
 
-    -- (f) custom price
+    -- (f) custom prices, per plan
     PERFORM _t018_as(a);
-    PERFORM _t018_expect(format('SELECT admin_set_custom_price(%L, 0, %L)', ag, 'x'), 'Enter a price above 0');
-    PERFORM admin_set_custom_price(ag, 2500, 'Launch discount');
+    PERFORM _t018_expect(format('SELECT admin_set_plan_price(%L, %L, 0, %L)', ag, 'starter', 'x'), 'Enter a price above 0');
+    PERFORM _t018_expect(format('SELECT admin_set_plan_price(%L, %L, 100, %L)', ag, 'gold', 'x'), 'Pick a plan');
+    PERFORM admin_set_plan_price(ag, 'starter', 2500, 'Launch discount');
     SELECT x INTO j FROM admin_list_agencies() x WHERE x->>'id' = ag::text;
-    ASSERT (j->>'price_kes')::int = 2500 AND (j->>'custom_price_kes')::int = 2500, 'custom price listed';
-    PERFORM admin_set_custom_price(ag, NULL, 'Back to standard');
-    PERFORM admin_set_custom_price(ag, 3000, 'Discount on Starter');
+    ASSERT (j->>'price_kes')::int = 2500 AND (j->'custom_prices'->>'starter')::int = 2500, 'custom price listed';
+    -- a price on another plan waits for that plan; the current plan's price is unchanged
+    PERFORM admin_set_plan_price(ag, 'growth', 5000, 'Growth offer');
+    SELECT x INTO j FROM admin_list_agencies() x WHERE x->>'id' = ag::text;
+    ASSERT (j->>'price_kes')::int = 2500 AND (j->'custom_prices'->>'growth')::int = 5000, 'growth price waits';
+    PERFORM admin_set_plan_price(ag, 'starter', NULL, 'Back to standard');
+    SELECT x INTO j FROM admin_list_agencies() x WHERE x->>'id' = ag::text;
+    ASSERT NOT (j->'custom_prices' ? 'starter') AND (j->>'price_kes')::int = 3500, 'clearing removes the plan price';
+    PERFORM admin_set_plan_price(ag, 'starter', 3000, 'Discount on Starter');
 
     -- (g) comp
     PERFORM _t018_expect(format('SELECT admin_set_comp(%L, %L, %L)', ag, today - 1, 'x'), 'Pick today or a later date');
@@ -144,23 +151,24 @@ BEGIN
     -- (h) plan
     PERFORM _t018_expect(format('SELECT admin_set_tier(%L, %L, %L)', ag, 'gold', 'x'), 'Pick a plan');
     PERFORM admin_set_tier(ag, 'growth', 'Upgrade by phone');
-    -- a custom price belongs to the plan it was given for: a plan change drops it
-    ASSERT (SELECT custom_price_kes FROM agencies WHERE id = ag) IS NULL, 'plan change clears the custom price';
+    -- custom prices stay until removed: the growth price now applies
+    SELECT x INTO j FROM admin_list_agencies() x WHERE x->>'id' = ag::text;
+    ASSERT (j->>'price_kes')::int = 5000, 'growth custom price applies after the plan change';
 
     -- (i) one log row per successful action, with before/after
     j := admin_agency_detail(ag);
     n := jsonb_array_length(j->'actions');
-    ASSERT n = 10, format('10 actions logged, got %s', n);
+    ASSERT n = 11, format('11 actions logged, got %s', n);
     ASSERT EXISTS (SELECT 1 FROM jsonb_array_elements(j->'actions') e
                     WHERE e->>'action' = 'set_tier' AND e->'before'->>'subscription_tier' = 'starter'
                       AND e->'after'->>'subscription_tier' = 'growth' AND e->>'admin_email' = 'a-018@test.local'
-                      AND (e->'before'->>'custom_price_kes')::int = 3000 AND e->'after'->>'custom_price_kes' IS NULL),
+                      AND (e->'before'->'custom_prices'->>'starter')::int = 3000 AND (e->'after'->'custom_prices'->>'growth')::int = 5000),
            'set_tier logged with before/after';
     RESET ROLE;
   END;
 
   PERFORM set_config('request.jwt.claims', '{}', true);
-  ASSERT (SELECT (suspended_at IS NULL, custom_price_kes IS NULL, complimentary_until IS NULL, paid_until, subscription_tier)
+  ASSERT (SELECT (suspended_at IS NULL, custom_prices = '{"starter": 3000, "growth": 5000}'::jsonb, complimentary_until IS NULL, paid_until, subscription_tier)
             FROM agencies WHERE id = ag) = (true, true, true, today + 90, 'growth'::text), 'final agency state';
   ASSERT NOT has_function_privilege('anon', 'public.admin_list_agencies()', 'EXECUTE'), 'grant: anon';
 END;

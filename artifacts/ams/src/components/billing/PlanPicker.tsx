@@ -38,9 +38,10 @@ export function PlanPicker({
   const price = usePlanPrice(currency);
   const today = todayNairobi();
   const current = agency?.subscription_tier ?? 'starter';
-  // A superadmin may have set a special monthly price on the current plan; the server charges the same.
-  const customPrice = agency?.custom_price_kes ?? null;
-  const TIERS = useMemo(() => withCustomPrice(STANDARD_TIERS, current, customPrice), [current, customPrice]);
+  // A superadmin may have set special monthly prices on some plans; the server charges the same.
+  const customPrices = agency?.custom_prices ?? null;
+  const TIERS = useMemo(() => withCustomPrice(STANDARD_TIERS, customPrices), [customPrices]);
+  const isSpecial = (key: string) => customPrices?.[key] != null;
   const [tier, setTier] = useState<string>(current);
   const [months, setMonths] = useState<number>(1);
   const [unfit, setUnfit] = useState<Record<string, string | null>>({});
@@ -105,7 +106,7 @@ export function PlanPicker({
                   )}
                 </span>
                 <span className="text-sm font-medium whitespace-nowrap">
-                  {customPrice != null && x.key === current && (
+                  {isSpecial(x.key) && (
                     <span className="me-1 text-xs text-muted-foreground line-through">
                       {price.main(STANDARD_TIERS.find((s) => s.key === x.key)?.price_kes ?? 0)}
                     </span>
@@ -113,6 +114,7 @@ export function PlanPicker({
                   {price.main(x.price_kes)} <span className="text-xs text-muted-foreground">{t('plans.perMonth')}</span>
                 </span>
               </span>
+              {isSpecial(x.key) && <span className="block text-xs font-medium text-primary">{t('plans.specialPrice')}</span>}
               <span className="block text-xs text-muted-foreground">{limits(x)}</span>
               {unfit[x.key] && <span className="block text-xs text-destructive">{unfit[x.key]}</span>}
               {tier === x.key ? (

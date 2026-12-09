@@ -10,13 +10,19 @@ export interface Tier {
   sort_order: number;
 }
 
+/** Superadmin-set monthly prices (whole KES) for one agency, by plan key. */
+export type CustomPrices = Record<string, number> | null | undefined;
+
 /**
- * The tier list as one agency is charged: a superadmin-set custom monthly
- * price replaces the price of the agency's current plan only.
+ * The tier list as one agency is charged: each plan with a superadmin-set
+ * custom monthly price uses it; every other plan keeps its standard price.
  */
-export function withCustomPrice(tiers: Tier[], currentTier: string, customPriceKes: number | null | undefined): Tier[] {
-  if (customPriceKes == null) return tiers;
-  return tiers.map((t) => (t.key === currentTier ? { ...t, price_kes: customPriceKes } : t));
+export function withCustomPrice(tiers: Tier[], customPrices: CustomPrices): Tier[] {
+  if (!customPrices) return tiers;
+  return tiers.map((t) => {
+    const p = Number(customPrices[t.key]);
+    return Number.isInteger(p) && p > 0 ? { ...t, price_kes: p } : t;
+  });
 }
 
 /** Months an Owner may pay for at once. (0 is allowed only as an upgrade-only payment.) */

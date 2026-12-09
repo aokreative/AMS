@@ -93,19 +93,31 @@ describe('planGains', () => {
 });
 
 describe('withCustomPrice', () => {
-  it('no custom price: prices unchanged', () => {
-    expect(withCustomPrice(TIERS, 'starter', null).map((x) => x.price_kes)).toEqual([3500, 7000, 15000, 30000]);
+  it('no custom prices: prices unchanged', () => {
+    expect(withCustomPrice(TIERS, null).map((x) => x.price_kes)).toEqual([3500, 7000, 15000, 30000]);
+    expect(withCustomPrice(TIERS, {}).map((x) => x.price_kes)).toEqual([3500, 7000, 15000, 30000]);
   });
-  it('replaces only the current plan price', () => {
-    expect(withCustomPrice(TIERS, 'starter', 2500).map((x) => x.price_kes)).toEqual([2500, 7000, 15000, 30000]);
+  it('replaces only the plans that have a custom price', () => {
+    expect(withCustomPrice(TIERS, { growth: 5000 }).map((x) => x.price_kes)).toEqual([3500, 5000, 15000, 30000]);
+    expect(withCustomPrice(TIERS, { starter: 2500, enterprise: 12000 }).map((x) => x.price_kes)).toEqual([2500, 7000, 12000, 30000]);
     expect(TIERS[0].price_kes).toBe(3500);
   });
-  it('is what a renewal charges', () => {
-    expect(paymentAmountKes(withCustomPrice(TIERS, 'starter', 2500), 'starter', 'starter', 3, null, '2026-11-18').total).toBe(7500);
+  it('ignores unusable values', () => {
+    expect(withCustomPrice(TIERS, { starter: 0, growth: -1, gold: 100 } as Record<string, number>).map((x) => x.price_kes)).toEqual([3500, 7000, 15000, 30000]);
   });
-  it('an upgrade while paid up is measured from the custom price', () => {
-    // 30 days left (inclusive): (7000 - 2500) * 30 / 30 = 4500 difference + 1 month of Growth
-    const a = paymentAmountKes(withCustomPrice(TIERS, 'starter', 2500), 'starter', 'growth', 1, '2026-12-17', '2026-11-18');
-    expect(a).toEqual({ difference: 4500, months: 7000, total: 11500 });
+  it('is what a renewal charges', () => {
+    expect(paymentAmountKes(withCustomPrice(TIERS, { starter: 2500 }), 'starter', 'starter', 3, null, '2026-11-18').total).toBe(7500);
+  });
+  it('a price set on another plan is charged when moving to it', () => {
+    expect(paymentAmountKes(withCustomPrice(TIERS, { growth: 5000 }), 'starter', 'growth', 1, null, '2026-11-18').total).toBe(5000);
+  });
+  it('an upgrade while paid up is measured from both custom prices', () => {
+    // 30 days left (inclusive): (5000 - 2500) * 30 / 30 = 2500 difference + 1 month of Growth at 5000
+    const a = paymentAmountKes(withCustomPrice(TIERS, { starter: 2500, growth: 5000 }), 'starter', 'growth', 1, '2026-12-17', '2026-11-18');
+    expect(a).toEqual({ difference: 2500, months: 5000, total: 7500 });
+  });
+  it('a discounted bigger plan cheaper than the current one has no top-up', () => {
+    const a = paymentAmountKes(withCustomPrice(TIERS, { growth: 3000 }), 'starter', 'growth', 1, '2026-12-17', '2026-11-18');
+    expect(a).toEqual({ difference: 0, months: 3000, total: 3000 });
   });
 });

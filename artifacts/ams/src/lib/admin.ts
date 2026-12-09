@@ -41,7 +41,8 @@ export interface AdminAgencyRow {
   status: AdminStatus;
   tier: string;
   price_kes: number;
-  custom_price_kes: number | null;
+  /** Superadmin-set monthly prices by plan key. price_kes already uses the current plan's. */
+  custom_prices: Record<string, number>;
   paid_until: string | null;
   complimentary_until: string | null;
   suspended_at: string | null;
@@ -86,7 +87,7 @@ export interface AdminDetail {
 export type AdminRpc =
   | 'admin_suspend'
   | 'admin_reactivate'
-  | 'admin_set_custom_price'
+  | 'admin_set_plan_price'
   | 'admin_set_comp'
   | 'admin_set_paid_until'
   | 'admin_set_tier';
