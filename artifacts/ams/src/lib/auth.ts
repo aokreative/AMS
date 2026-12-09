@@ -69,3 +69,14 @@ export function joinNextStep(
   if (!r.signInError) return 'accept';
   return isEmailNotConfirmed(r.signInError) ? 'code' : 'error';
 }
+
+/**
+ * The token in a password-reset link that points at amshub.app itself
+ * (/reset-password?token_hash=…&type=recovery), or null for any other link.
+ * Links on our own domain keep reset emails out of spam.
+ */
+export function recoveryTokenHash(search: string): string | null {
+  const q = new URLSearchParams(search);
+  const hash = q.get('token_hash');
+  return hash && q.get('type') === 'recovery' ? hash : null;
+}
