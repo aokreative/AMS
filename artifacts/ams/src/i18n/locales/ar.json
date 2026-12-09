@@ -87,6 +87,7 @@
   },
   "plans": {
     "perMonth": "شهريًا",
+    "specialPrice": "سعر خاص لك",
     "members": "حتى {{count}} عضوًا في الفريق",
     "membersUnlimited": "أعضاء فريق بلا حدود",
     "owners_one": "مالك واحد",

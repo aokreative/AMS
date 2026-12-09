@@ -8,7 +8,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { CreditCard, Sparkles } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { usePayments, useSubscriptionUsage } from '@/hooks/subscription';
-import { agencyAccess, daysLeft, formatKes, tierName, TIERS, todayNairobi } from '@/lib/subscription';
+import { agencyAccess, daysLeft, formatKes, tierName, TIERS, todayNairobi, withCustomPrice } from '@/lib/subscription';
 import { PayDialog } from './PayDialog';
 import { usePlanPrice } from '@/hooks/fx';
 import { formatDate } from '@/lib/utils';
@@ -41,7 +41,7 @@ export function BillingTab({ welcome }: { welcome?: boolean }) {
   const access = agencyAccess(agency, today);
   const left = daysLeft(agency, today);
   const comped = !!agency.complimentary_until && agency.complimentary_until >= today;
-  const tier = TIERS.find((x) => x.key === agency.subscription_tier);
+  const tier = withCustomPrice(TIERS, agency.custom_prices).find((x) => x.key === agency.subscription_tier);
 
   let status: React.ReactNode;
   if (comped) status = t('billing.statusComped', { date: fmt(agency.complimentary_until!) });

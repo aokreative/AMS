@@ -87,6 +87,7 @@
   },
   "plans": {
     "perMonth": "kwa mwezi",
+    "specialPrice": "Bei maalum kwako",
     "members": "Hadi wanatimu {{count}}",
     "membersUnlimited": "Wanatimu bila kikomo",
     "owners_one": "Mmiliki {{count}}",

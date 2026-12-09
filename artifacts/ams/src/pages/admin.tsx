@@ -4,7 +4,7 @@ import { AlertCircle, FlaskConical, Loader2, LogOut, Search, ShieldCheck } from 
 import { useAuth } from '@/contexts/AuthContext';
 import { useAdminAction, useAdminAgencies, useAdminAgencyDetail, useAdminOverview } from '@/hooks/admin';
 import { ADMIN_STATUSES, matchesSearch, type AdminAgencyRow, type AdminRpc, type AdminStatus } from '@/lib/admin';
-import { formatKes, tierName, TIERS, todayNairobi } from '@/lib/subscription';
+import { formatKes, tierName, TIERS, todayNairobi, withCustomPrice } from '@/lib/subscription';
 import { BrandMark } from '@/components/BrandLockup';
 import { ExchangeRatesCard } from '@/components/admin/ExchangeRatesCard';
 import { Badge } from '@/components/ui/badge';
@@ -38,6 +38,7 @@ const ACTION_LABEL: Record<string, string> = {
   suspend: 'Suspended',
   reactivate: 'Reactivated',
   set_custom_price: 'Custom price',
+  set_plan_price: 'Custom price',
   set_comp: 'Free time',
   set_paid_until: 'Paid-until',
   set_tier: 'Plan',
@@ -179,7 +180,7 @@ export default function Admin() {
                 <StatusBadge status={r.status} />
               </div>
               <div className="mt-1 text-sm">
-                {tierName(r.tier)} · {formatKes(r.price_kes)}{r.custom_price_kes != null && ' (custom)'} / month
+                {tierName(r.tier)} · {formatKes(r.price_kes)}{r.custom_prices?.[r.tier] != null && ' (custom)'} / month
               </div>
               <div className="mt-1 text-xs text-muted-foreground">
                 Paid until {d(r.paid_until)} · {r.members} members · {r.active_policies} policies
@@ -221,7 +222,11 @@ export default function Admin() {
                   <TableCell>{tierName(r.tier)}</TableCell>
                   <TableCell className="text-end whitespace-nowrap">
                     {formatKes(r.price_kes)}
-                    {r.custom_price_kes != null && <Badge variant="secondary" className="ms-1.5">custom</Badge>}
+                    {r.custom_prices?.[r.tier] != null ? (
+                      <Badge variant="secondary" className="ms-1.5">custom</Badge>
+                    ) : Object.keys(r.custom_prices ?? {}).length > 0 && (
+                      <Badge variant="outline" className="ms-1.5">offer set</Badge>
+                    )}
                   </TableCell>
                   <TableCell className="whitespace-nowrap">{d(r.paid_until)}</TableCell>
                   <TableCell className="text-end">{r.members}</TableCell>
@@ -256,11 +261,21 @@ function AgencyPanel({ row }: { row: AdminAgencyRow }) {
   const [value, setValue] = useState('');
   const [note, setNote] = useState('');
   const [done, setDone] = useState<string | null>(null);
+  const [planKey, setPlanKey] = useState<string>(row.tier);
+  const custom = row.custom_prices ?? {};
+  const customList = TIERS.filter((x) => custom[x.key] != null);
 
   const facts: [string, React.ReactNode][] = [
     ['Status', <StatusBadge key="s" status={row.status} />],
     ['Plan', tierName(row.tier)],
-    ['Price / month', <>{formatKes(row.price_kes)}{row.custom_price_kes != null && ' (custom)'}</>],
+    ['Price / month', <>{formatKes(row.price_kes)}{custom[row.tier] != null && ' (custom)'}</>],
+    ['Custom prices', customList.length === 0 ? 'None' : (
+      <ul key="cp" className="space-y-0.5">
+        {customList.map((x) => (
+          <li key={x.key}>{x.name}: {formatKes(custom[x.key])} <span className="text-muted-foreground">(standard {formatKes(x.price_kes)})</span></li>
+        ))}
+      </ul>
+    )],
     ['Paid until', d(row.paid_until)],
     ['Free until', d(row.complimentary_until)],
     ['Members / active policies', `${row.members} / ${row.active_policies}`],
@@ -276,7 +291,7 @@ function AgencyPanel({ row }: { row: AdminAgencyRow }) {
     switch (kind) {
       case 'suspend': rpc = 'admin_suspend'; break;
       case 'reactivate': rpc = 'admin_reactivate'; break;
-      case 'price': rpc = 'admin_set_custom_price'; args.p_price_kes = value.trim() === '' ? null : Math.round(Number(value)); break;
+      case 'price': rpc = 'admin_set_plan_price'; args.p_tier = planKey; args.p_price_kes = value.trim() === '' ? null : Math.round(Number(value)); break;
       case 'comp': rpc = 'admin_set_comp'; args.p_until = value || null; break;
       case 'paid_until': rpc = 'admin_set_paid_until'; args.p_until = value || null; break;
       case 'tier': rpc = 'admin_set_tier'; args.p_tier = value; break;
@@ -294,9 +309,25 @@ function AgencyPanel({ row }: { row: AdminAgencyRow }) {
     switch (kind) {
       case 'price':
         return (
-          <div className="space-y-1.5">
-            <Label htmlFor="adm-price">Monthly price for the {tierName(row.tier)} plan (KES). Leave empty to go back to the standard price. It is removed automatically if the agency changes plan.</Label>
-            <Input id="adm-price" type="number" min={1} step={1} value={value} onChange={(e) => setValue(e.target.value)} placeholder={String(TIERS.find((x) => x.key === row.tier)?.price_kes ?? '')} />
+          <div className="space-y-3">
+            <div className="space-y-1.5">
+              <Label>Plan</Label>
+              <Select value={planKey} onValueChange={(v) => { setPlanKey(v); setValue(''); }}>
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  {TIERS.map((x) => (
+                    <SelectItem key={x.key} value={x.key}>
+                      {x.name} · {formatKes(custom[x.key] ?? x.price_kes)}{custom[x.key] != null && ' (custom)'}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="adm-price">Monthly price for {tierName(planKey)} (KES). Leave empty to go back to the standard price.</Label>
+              <Input id="adm-price" type="number" min={1} step={1} value={value} onChange={(e) => setValue(e.target.value)} placeholder={String(custom[planKey] ?? TIERS.find((x) => x.key === planKey)?.price_kes ?? '')} />
+              <p className="text-xs text-muted-foreground">The agency sees and pays this price only when they pick {tierName(planKey)}, on every payment, until you remove it. Other plans keep their own prices.</p>
+            </div>
           </div>
         );
       case 'comp':
@@ -320,7 +351,7 @@ function AgencyPanel({ row }: { row: AdminAgencyRow }) {
             <Select value={value} onValueChange={setValue}>
               <SelectTrigger><SelectValue placeholder="Pick a plan" /></SelectTrigger>
               <SelectContent>
-                {TIERS.map((x) => <SelectItem key={x.key} value={x.key}>{x.name} · {formatKes(x.price_kes)}</SelectItem>)}
+                {withCustomPrice(TIERS, custom).map((x) => <SelectItem key={x.key} value={x.key}>{x.name} · {formatKes(x.price_kes)}{custom[x.key] != null && ' (custom)'}</SelectItem>)}
               </SelectContent>
             </Select>
             <p className="text-xs text-muted-foreground">If the agency already has more members or policies than the plan allows, it keeps them but can't add more.</p>
@@ -357,7 +388,7 @@ function AgencyPanel({ row }: { row: AdminAgencyRow }) {
             {row.suspended_at
               ? <SelectItem value="reactivate">Reactivate</SelectItem>
               : <SelectItem value="suspend">Suspend</SelectItem>}
-            <SelectItem value="price">Custom monthly price</SelectItem>
+            <SelectItem value="price">Custom price for a plan</SelectItem>
             <SelectItem value="comp">Free time</SelectItem>
             <SelectItem value="paid_until">Set paid-until</SelectItem>
             <SelectItem value="tier">Change plan</SelectItem>
