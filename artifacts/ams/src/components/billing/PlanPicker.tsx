@@ -41,7 +41,12 @@ export function PlanPicker({
   // A superadmin may have set special monthly prices on some plans; the server charges the same.
   const customPrices = agency?.custom_prices ?? null;
   const TIERS = useMemo(() => withCustomPrice(STANDARD_TIERS, customPrices), [customPrices]);
-  const isSpecial = (key: string) => customPrices?.[key] != null;
+  // Marked (struck-through standard price + label) only when it is a discount; a higher custom price just shows as the price.
+  const isSpecial = (key: string) => {
+    const custom = TIERS.find((x) => x.key === key)?.price_kes;
+    const standard = STANDARD_TIERS.find((x) => x.key === key)?.price_kes;
+    return custom != null && standard != null && custom < standard;
+  };
   const [tier, setTier] = useState<string>(current);
   const [months, setMonths] = useState<number>(1);
   const [unfit, setUnfit] = useState<Record<string, string | null>>({});
