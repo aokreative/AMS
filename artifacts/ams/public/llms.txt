@@ -1,0 +1,31 @@
+# Agency Management System (AMS)
+
+> The Agency Management System is software for insurance agencies and brokerages, made by A&O Kreative (ANDO KREATIVE LTD) in Nairobi, Kenya. It replaces the spreadsheets an agency runs on: clients and policies in one register, a renewal pipeline, commission tracking matched against insurer statements, and receipts, with roles for owners, managers and agents.
+
+- App: https://www.amshub.app (sign in or start an agency)
+- Product page, pricing and demo booking: https://www.aokreative.com/products/ams
+- Made by: A&O Kreative, The Piano, Brookside Drive, Westlands, Nairobi, Kenya
+- Phone and WhatsApp: +254 182 297 245
+- Email: info@aokreative.com
+
+## What it does
+
+- Clients and policies in one place
+- Renewal pipeline: each renewal marked contacted, quoted, renewed or lost
+- Commission tracking and insurer statement matching
+- Receipts by M-Pesa, bank or cheque
+- Agent commission rates, earnings and payouts
+- Monthly reports and CSV exports
+- Owner, Manager and Agent roles with invites
+- 6 languages and 4 currencies (KES, TZS, UGX, USD)
+
+## Plans (KES per month, billed through Paystack by M-Pesa or card)
+
+- Starter, KES 3,500: up to 3 team members, 1 owner, 300 active policies. For a solo agent or a small office.
+- Growth, KES 7,000: up to 10 team members, up to 2 owners, unlimited policies.
+- Enterprise, KES 15,000: up to 25 team members, up to 3 owners, unlimited policies.
+- Enterprise Plus, KES 30,000: unlimited team members, owners and policies.
+
+## Guide
+
+- [Insurance agencies: tracking renewals and commissions without spreadsheets](https://www.aokreative.com/blog/insurance-agency-renewals-commissions)
